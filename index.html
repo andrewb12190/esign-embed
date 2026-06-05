@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Prepare for Signature</title>
+  <style>
+    html, body { margin: 0; height: 100%; background: #f5f8fa;
+      font-family: -apple-system, Arial, Helvetica, sans-serif; }
+    #status { padding: 24px; color: #33475b; font-size: 15px; }
+    #status .sub { color: #7c98b6; font-size: 13px; margin-top: 6px; }
+  </style>
+  <!-- Dropbox Sign (HelloSign) embedded SDK -->
+  <script src="https://cdn.hellosign.com/public/js/embedded/v2.10.0/embedded.production.min.js"></script>
+</head>
+<body>
+  <div id="status">
+    Loading the document editor...
+    <div class="sub">If this doesn't appear, your network may be blocking Dropbox Sign.</div>
+  </div>
+
+  <script>
+    (function () {
+      function qp(name) {
+        return new URLSearchParams(window.location.search).get(name);
+      }
+      var statusEl = document.getElementById('status');
+      function say(msg, sub) {
+        statusEl.style.display = 'block';
+        statusEl.innerHTML = msg + (sub ? '<div class="sub">' + sub + '</div>' : '');
+      }
+
+      var claimUrl = qp('claim');
+      var clientId = qp('client_id');
+      var testMode = qp('test') === '1';
+
+      if (!claimUrl || !clientId) {
+        say('Missing claim URL or client_id.', 'Reopen the card and try again.');
+        return;
+      }
+      if (typeof HelloSign === 'undefined') {
+        say('Could not load the Dropbox Sign editor.', 'Check network access to cdn.hellosign.com.');
+        return;
+      }
+
+      try {
+        var client = new HelloSign({ clientId: clientId });
+
+        client.open(claimUrl, {
+          testMode: testMode,
+          skipDomainVerification: testMode,
+          allowCancel: true,
+        });
+
+        // Hide the loading text once the editor takes over.
+        statusEl.style.display = 'none';
+
+        client.on('sign', function () {
+          say('Sent for signature.', 'The contact has been emailed. You can close this window.');
+        });
+        client.on('send', function () {
+          say('Sent for signature.', 'The contact has been emailed. You can close this window.');
+        });
+        client.on('error', function (data) {
+          say('Something went wrong.', (data && data.code) ? ('Error: ' + data.code) : 'Please try again.');
+        });
+        client.on('cancel', function () {
+          say('Canceled.', 'No signature request was sent. You can close this window.');
+        });
+        client.on('close', function () {
+          // editor closed; leave whatever message is showing
+        });
+      } catch (e) {
+        say('Failed to open Dropbox Sign.', e && e.message ? e.message : '');
+      }
+    })();
+  </script>
+</body>
+</html>
